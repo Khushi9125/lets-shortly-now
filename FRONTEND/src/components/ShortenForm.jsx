@@ -1,29 +1,21 @@
 import { useState } from "react";
 import { API_URL } from "../api/shorturl.js";
 
-// "http://localhost:3000" → "localhost:3000/" (shown in front of the custom name box)
+// e.g. "localhost:3000/", shown in front of the custom name input
 const PREFIX = API_URL.replace(/^https?:\/\//, "") + "/";
 
-// ─────────────────────────────────────────────────────────────
-// The text boxes + button.
-//
-// PROPS (inputs from the parent, App.jsx):
-//   onShorten(url, customName, expiresIn) → function to call when the user submits
-//   loading                    → true while waiting for the backend
-//
-// This component doesn't know HOW links are shortened.
-// It just collects the text and hands it to the parent.
-// ─────────────────────────────────────────────────────────────
+// The URL form. It only collects input and passes it to onShorten(url,
+// customName, expiresIn) from App; the actual request happens there.
+// loading disables the inputs while a request is in flight.
 export default function ShortenForm({ onShorten, loading }) {
-  // STATE: what's typed in each box. Changing it re-renders the component.
   const [url, setUrl] = useState("");
   const [customName, setCustomName] = useState("");
-  const [expiresIn, setExpiresIn] = useState(""); // "" = never
+  const [expiresIn, setExpiresIn] = useState(""); // "" means never
 
   const handleSubmit = async (e) => {
-    e.preventDefault();          // stop the browser reloading the page (default form behaviour)
+    e.preventDefault();          // stop the default full-page form submit
     const ok = await onShorten(url, customName, expiresIn);
-    if (ok) {                    // clear the boxes only if it worked
+    if (ok) {                    // only clear the inputs if it worked
       setUrl("");
       setCustomName("");
       setExpiresIn("");
@@ -36,8 +28,8 @@ export default function ShortenForm({ onShorten, loading }) {
         <input
           type="text"
           placeholder="Paste a long link, e.g. https://example.com/very/long/page"
-          value={url}                              // input shows the state…
-          onChange={(e) => setUrl(e.target.value)} // …and typing updates the state
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
           disabled={loading}
           autoFocus
           aria-label="Link to shorten"
@@ -48,7 +40,7 @@ export default function ShortenForm({ onShorten, loading }) {
       </div>
 
       <div className="form-row">
-        {/* Optional custom name, shown as "localhost:3000/ [my-insta]" */}
+        {/* Optional custom name, displayed after the host prefix */}
         <label className="custom-name">
           <span className="prefix">{PREFIX}</span>
           <input
@@ -62,8 +54,8 @@ export default function ShortenForm({ onShorten, loading }) {
           />
         </label>
 
-        {/* A <select> is "controlled" the same way as an <input>: value + onChange.
-            The option VALUES must match the backend's EXPIRY_OPTIONS keys. */}
+        {/* Controlled the same way as the inputs. Option values have to match
+            the keys of EXPIRY_OPTIONS on the backend. */}
         <select
           value={expiresIn}
           onChange={(e) => setExpiresIn(e.target.value)}

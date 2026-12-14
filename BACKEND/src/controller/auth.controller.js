@@ -1,7 +1,7 @@
 import { registerUser, loginUser, getUserById } from "../service/auth.service.js";
 import { BadRequestError, UnauthorizedError } from "../utils/errors.js";
 
-// Simple email check: something@something.something
+// Loose check: something@something.something
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 6;
 
@@ -34,12 +34,12 @@ export const login = async (req, res) => {
   res.json({ success: true, user, token });
 };
 
-// GET /api/auth/me   (needs Authorization header)
-// The frontend calls this on page load to check "is my saved token still OK?"
+// GET /api/auth/me   (requires login)
+// The frontend calls this on page load to check the saved token is still valid.
 export const me = async (req, res) => {
   const user = await getUserById(req.user.id);
   if (!user) {
-    // Token is valid but the account was deleted
+    // Valid token, but the account has since been deleted
     throw new UnauthorizedError("Your account no longer exists. Please register again.");
   }
   res.json({ success: true, user });

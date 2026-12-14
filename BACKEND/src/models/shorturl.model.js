@@ -22,26 +22,25 @@ const shortUrlSchema = new mongoose.Schema({
     //required: true,
   },
 
-  // When the link stops working. null/missing = never expires.
+  // When the link stops working. null means it never expires.
   expiresAt: {
     type: Date,
     default: null,
-    // TTL index: MongoDB itself DELETES the document once expiresAt has passed.
-    // (A background job checks about once a minute, so it can be up to ~60s late.
-    //  That's why the service ALSO checks the date when someone visits.)
-    // Documents where expiresAt is null are never deleted.
+    // TTL index: MongoDB deletes the document once expiresAt has passed.
+    // The cleanup job only runs about once a minute, so the service also checks
+    // the date on each visit. Docs with expiresAt = null are never deleted.
     index: { expires: 0 },
   },
 
-  // Secret key given ONLY to whoever created the link; needed to delete it.
-  // select: false → never included in query results unless asked for explicitly,
-  // so it can't leak by accident (e.g. through the stats endpoint).
+  // Hash of the delete token that only the link's creator gets.
+  // select: false so it's never returned unless we ask for it, e.g. it can't
+  // leak through the stats endpoint.
   deleteToken: {
     type: String,
     select: false,
   },
 }, {
-  timestamps: true, // Mongoose adds createdAt and updatedAt automatically
+  timestamps: true, // adds createdAt and updatedAt
 });
 
 const ShortUrl = mongoose.model("shortUrl", shortUrlSchema);

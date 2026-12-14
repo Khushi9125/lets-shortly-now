@@ -5,9 +5,9 @@ import { loginLimiter, registerLimiter } from "../middleware/rateLimit.middlewar
 
 const router = express.Router();
 
-// Mounted at "/api/auth" in app.js, so the full paths are:
-router.post("/register", registerLimiter, register); // POST /api/auth/register → create account (max 5/hour)
-router.post("/login", loginLimiter, login);          // POST /api/auth/login    → get token (max 10 per 15 min)
-router.get("/me", requireAuth, me);   // GET  /api/auth/me       → who am I? (needs token)
+// Mounted at /api/auth in app.js
+router.post("/register", registerLimiter, register); // max 5 per hour
+router.post("/login", loginLimiter, login);          // max 10 per 15 min
+router.get("/me", requireAuth, me);   // current user, needs a token
 
 export default router;

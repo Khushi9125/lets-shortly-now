@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 
-// Model name "User" → MongoDB collection "users".
-// It MUST be called "User" because shorturl.model.js points to it with ref: "User".
+// Has to be named "User" because shorturl.model.js references it with ref: "User".
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -12,12 +11,12 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true,     // one account per email (MongoDB creates a unique index)
-      lowercase: true,  // "Ana@Mail.com" and "ana@mail.com" are the same person
+      unique: true,     // one account per email (creates a unique index)
+      lowercase: true,  // so "Ana@Mail.com" and "ana@mail.com" are the same account
       trim: true,
     },
-    // ⚠️ This is the bcrypt HASH, never the real password.
-    // select: false → it's NOT returned by normal queries, so it can't leak by accident.
+    // Stores the bcrypt hash, not the actual password.
+    // select: false keeps it out of normal queries so it can't leak by accident.
     password: {
       type: String,
       required: true,

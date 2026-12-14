@@ -1,32 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 
-// ─────────────────────────────────────────────────────────────
-// A reusable "Copy" button. Used in ResultCard, RecentLinks and MyLinks.
-//
-// PROPS:
-//   text  → what to copy (the short URL)
-//   small → true = compact icon style for the lists (📋 / ✓)
-//           false = big button with a label ("Copy" / "Copied ✓")
-// ─────────────────────────────────────────────────────────────
+// Copy-to-clipboard button used in ResultCard, RecentLinks and MyLinks.
+// text is what gets copied. small switches to the compact icon version used
+// in the lists; otherwise it's a full button with a text label.
 export default function CopyButton({ text, small = false }) {
-  // "idle" | "copied" | "failed"
+  // "idle", "copied" or "failed"
   const [state, setState] = useState("idle");
-  const timerRef = useRef(null); // remembers the timer so we can cancel it
+  const timerRef = useRef(null); // kept in a ref so it survives re-renders and can be cleared
 
-  // Cleanup: if the button disappears (e.g. link deleted) before the
-  // 2 seconds are over, cancel the timer so it doesn't update a removed component.
+  // Clear the reset timer on unmount (e.g. the link was deleted) so it
+  // doesn't try to update a component that's gone.
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(text); // browser's built-in clipboard API
+      await navigator.clipboard.writeText(text);
       setState("copied");
     } catch {
-      // Happens if the browser blocks clipboard access (e.g. a non-https site)
+      // The browser can block clipboard access, e.g. on a non-HTTPS page.
       setState("failed");
     }
-    clearTimeout(timerRef.current);                        // clicked twice? restart the 2s
-    timerRef.current = setTimeout(() => setState("idle"), 2000); // back to normal after 2s
+    clearTimeout(timerRef.current);                        // restart the timer on repeat clicks
+    timerRef.current = setTimeout(() => setState("idle"), 2000); // reset the label after 2s
   };
 
   const labels = small

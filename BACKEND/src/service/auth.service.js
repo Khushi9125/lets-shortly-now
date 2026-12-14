@@ -3,23 +3,16 @@ import jwt from "jsonwebtoken";
 import { createUser, findUserByEmail, findUserById } from "../dao/user.dao.js";
 import { ConflictError, UnauthorizedError } from "../utils/errors.js";
 
-// ─────────────────────────────────────────────────────────────
-// PASSWORDS: we never store them. We store a bcrypt HASH.
-//   bcrypt.hash("secret123", 10) → "$2b$10$Xk9...". This only works ONE way.
-//   bcrypt.compare("secret123", hash) → true/false
-// The 10 is the "cost": how slow hashing is. Slow is GOOD here, because it
-// makes guessing millions of passwords take forever for an attacker.
-// ─────────────────────────────────────────────────────────────
+// Passwords are stored as bcrypt hashes, never as plain text. Hashing is one-way;
+// at login bcrypt.compare() hashes the attempt and checks it against the stored hash.
+// SALT_ROUNDS is the cost factor. bcrypt is deliberately slow so that if the
+// database ever leaks, brute-forcing the hashes is impractical.
 const SALT_ROUNDS = 10;
 
-// ─────────────────────────────────────────────────────────────
-// JWT (JSON Web Token) = a signed "ID card" the server gives you at login.
-//   It contains { id: "<user id>" } plus a signature made with JWT_SECRET.
-//   The browser sends it back on every request:  Authorization: Bearer <token>
-//   The server checks the signature, so nobody can fake or edit a token
-//   without knowing JWT_SECRET. That's why JWT_SECRET must stay secret.
-// ─────────────────────────────────────────────────────────────
-const TOKEN_LIFETIME = "7d"; // after this, the user must log in again
+// Login gives the client a JWT containing { id }, signed with JWT_SECRET.
+// The client sends it back as "Authorization: Bearer <token>". Since we check the
+// signature, a token can't be forged or edited without the secret.
+const TOKEN_LIFETIME = "7d";
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -30,7 +23,7 @@ const getSecret = () => {
 const signToken = (userId) =>
   jwt.sign({ id: userId.toString() }, getSecret(), { expiresIn: TOKEN_LIFETIME });
 
-// Only send safe fields to the frontend (never the password hash)
+// What we send to the frontend about a user (never the password hash)
 const publicUser = (user) => ({ id: user._id.toString(), name: user.name, email: user.email });
 
 export const registerUser = async (name, email, password) => {
@@ -46,8 +39,8 @@ export const registerUser = async (name, email, password) => {
 export const loginUser = async (email, password) => {
   const user = await findUserByEmail(email, true);
 
-  // Same message whether the email OR the password is wrong. Saying
-  // "no account with this email" would tell attackers which emails exist.
+  // Same error for a wrong email or a wrong password, so the response doesn't
+  // reveal which emails have accounts.
   const ok = user && (await bcrypt.compare(password, user.password));
   if (!ok) {
     throw new UnauthorizedError("Wrong email or password.");
@@ -55,10 +48,10 @@ export const loginUser = async (email, password) => {
   return { user: publicUser(user), token: signToken(user._id) };
 };
 
-// Checks a token and returns the user's id, or throws.
+// Returns the user id from a valid token, otherwise throws a 401
 export const verifyToken = (token) => {
   try {
-    const payload = jwt.verify(token, getSecret()); // throws if fake, edited or expired
+    const payload = jwt.verify(token, getSecret()); // throws if the signature is wrong or it's expired
     return payload.id;
   } catch {
     throw new UnauthorizedError("Your login has expired. Please log in again.");

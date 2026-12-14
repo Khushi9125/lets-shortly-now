@@ -3,13 +3,10 @@ import { getShortId, getStats } from "../api/shorturl.js";
 import LinkStatus from "./LinkStatus.jsx";
 import CopyButton from "./CopyButton.jsx";
 
-// Ask the backend for every link's stats AT THE SAME TIME.
-// Promise.all waits for all of them; .catch(() => null) means one
-// failed link (e.g. deleted) doesn't break the whole list.
-// Returns { "my-insta": { clicks: 12, expired: false, ... }, ... }
-//
-// It's OUTSIDE the component because it doesn't use any state:
-// it just takes links in and gives stats back (a "pure" helper).
+// Fetches stats for all links in parallel and returns them keyed by short id,
+// e.g. { "my-insta": { clicks: 12, expired: false, ... } }.
+// Each request catches its own error so one missing link doesn't fail the rest.
+// Lives outside the component since it doesn't touch any state.
 async function fetchAllStats(links) {
   const results = await Promise.all(
     links.map((link) => getStats(getShortId(link.shortUrl)).catch(() => null))
@@ -21,29 +18,20 @@ async function fetchAllStats(links) {
   return byId;
 }
 
-// ─────────────────────────────────────────────────────────────
-// A list of links created in this browser, with click counts,
-// expiry, and a delete button.
-//
-// PROPS:
-//   links    → array like [{ shortUrl, originalUrl, expiresAt, deleteToken }, ...]
-//   onDelete → function(link) from App, called when 🗑 is clicked
-//
-// STATE:
-//   stats      → { "my-insta": { clicks, expired, ... }, ... } from the backend
-//   refreshing → true while the Refresh button is loading
-// ─────────────────────────────────────────────────────────────
+// Links created in this browser (guest mode), with click counts, expiry and
+// a delete button. links is the array saved in localStorage
+// ([{ shortUrl, originalUrl, expiresAt, deleteToken }]); onDelete(link) is App's handler.
 export default function RecentLinks({ links, onDelete }) {
   const [stats, setStats] = useState({});
   const [refreshing, setRefreshing] = useState(false);
 
-  // Load stats when the list appears or changes, AND whenever you come
-  // back to this tab (click a link → new tab opens → return → fresh count).
+  // Load stats when the list changes, and again whenever the tab regains focus
+  // (e.g. after opening a link in a new tab) so the counts stay fresh.
   useEffect(() => {
     if (links.length === 0) return;
 
-    // `ignore` protects against a RACE: if `links` changes while an old
-    // request is still loading, the old (out-of-date) answer is thrown away.
+    // If links changes while a request is still pending, ignore lets us drop
+    // that stale response instead of overwriting newer stats.
     let ignore = false;
     const load = () =>
       fetchAllStats(links).then((result) => {
@@ -53,23 +41,22 @@ export default function RecentLinks({ links, onDelete }) {
     load();
     window.addEventListener("focus", load);
 
-    // CLEANUP: runs before the effect runs again, or when the component
-    // disappears. Without it, old listeners would pile up.
+    // Cleanup runs before the next effect and on unmount, so focus listeners
+    // don't pile up.
     return () => {
       ignore = true;
       window.removeEventListener("focus", load);
     };
-  }, [links]); // re-run only when the list of links changes
+  }, [links]);
 
-  // The Refresh button. We set `refreshing` here, in the click EVENT,
-  // not inside the effect (setting state at the start of an effect causes extra renders).
+  // refreshing is set here in the click handler rather than in the effect,
+  // since setting state at the start of an effect causes an extra render.
   const handleRefresh = async () => {
     setRefreshing(true);
     setStats(await fetchAllStats(links));
     setRefreshing(false);
   };
 
-  // Nothing to show? Render nothing (null = "no HTML").
   if (links.length === 0) return null;
 
   return (
@@ -81,8 +68,6 @@ export default function RecentLinks({ links, onDelete }) {
         </button>
       </div>
       <ul>
-        {/* .map() turns each item into a <li>.
-            `key` must be unique: React uses it to track which item is which. */}
         {links.map((link) => {
           const linkStats = stats[getShortId(link.shortUrl)];
           return (

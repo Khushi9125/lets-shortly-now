@@ -1,4 +1,4 @@
-/* Styles for the app's pieces */
+/* Component styles. Theme colours live in index.css. */
 
 .container {
   max-width: 640px;
@@ -17,8 +17,7 @@ header h1 {
   color: var(--muted);
 }
 
-/* ── Form ── */
-/* The form is now a COLUMN: [link + button] row, then the custom-name row */
+/* Shorten form: URL + button row, then the custom name + expiry row */
 .shorten-form {
   display: flex;
   flex-direction: column;
@@ -30,9 +29,9 @@ header h1 {
   gap: 8px;
 }
 
-/* "localhost:3000/ [custom-name]": prefix and input look like one box */
+/* Host prefix and custom name input styled to look like a single field */
 .custom-name {
-  flex: 1;            /* fill the row next to the expiry dropdown */
+  flex: 1;            /* take the space next to the expiry dropdown */
   display: flex;
   align-items: stretch;
   border: 1px solid var(--border);
@@ -103,7 +102,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* ── Error ── */
+/* Error */
 .error {
   margin: 16px 0 0;
   padding: 12px 14px;
@@ -112,14 +111,14 @@ button:disabled {
   color: var(--error-text);
 }
 
-/* ── Result ── */
+/* Result card */
 .result-card {
   margin-top: 20px;
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--card);
-  display: flex;      /* link info on the left, QR code on the right */
+  display: flex;      /* link info on the left, QR on the right */
   gap: 20px;
   align-items: center;
 }
@@ -162,7 +161,7 @@ button:disabled {
   white-space: nowrap;
 }
 
-/* ── Recent links ── */
+/* Link lists */
 .recent {
   margin-top: 36px;
 }
@@ -200,8 +199,8 @@ button:disabled {
 }
 
 .recent li .original-small {
-  flex: 1;              /* takes the leftover space… */
-  min-width: 0;         /* …and is allowed to shrink so the "…" works */
+  flex: 1;              /* take the leftover space, and allow shrinking */
+  min-width: 0;         /* so the text-overflow ellipsis can kick in */
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -232,7 +231,7 @@ button:disabled {
   background: var(--border);
 }
 
-/* ── Expiry dropdown ── */
+/* Expiry dropdown */
 .shorten-form select {
   padding: 0 12px;
   font-size: 0.95rem;
@@ -254,7 +253,7 @@ button:disabled {
   color: var(--muted);
 }
 
-/* ── QR code ── */
+/* QR code */
 .qr {
   display: flex;
   flex-direction: column;
@@ -267,7 +266,7 @@ button:disabled {
   border-radius: 8px;
 }
 
-/* ── Status + delete in the recent list ── */
+/* Status and delete button in the lists */
 .recent li {
   align-items: center;
 }
@@ -296,7 +295,7 @@ button:disabled {
   opacity: 0.6;
 }
 
-/* Small square button for 🗑 */
+/* Small square icon button (delete, copy, analytics) */
 .icon-button {
   padding: 4px 8px;
   font-size: 0.95rem;
@@ -309,7 +308,7 @@ button:disabled {
   opacity: 1;
 }
 
-/* Small screens: stack things */
+/* Small screens: stack the rows */
 @media (max-width: 480px) {
   .form-row {
     flex-direction: column;
@@ -323,7 +322,7 @@ button:disabled {
   }
 }
 
-/* ── Login / register ─────────────────────────────── */
+/* Login / register */
 .auth-bar {
   display: flex;
   justify-content: flex-end;
@@ -368,7 +367,7 @@ button:disabled {
   margin: 0.5rem 0;
 }
 
-/* Copy button in the lists: soft blue on hover (delete is red) */
+/* Copy icon in the lists gets a blue hover (delete uses red) */
 .copy-icon:hover:not(:disabled) {
   background: var(--border);
 }
@@ -379,7 +378,7 @@ button:disabled {
   font-weight: 700;
 }
 
-/* ── Click analytics ─────────────────────────────── */
+/* Click analytics */
 .stats-icon:hover:not(:disabled),
 .stats-icon.active {
   background: var(--border);
@@ -432,7 +431,8 @@ button:disabled {
   font-size: 1.2rem;
 }
 
-/* The chart: bars sit side by side, growing UP from the bottom */
+/* Bar chart: columns sit side by side and bars grow up from the bottom.
+   Each bar's height is set inline as a percentage of the busiest day. */
 .chart {
   display: flex;
   align-items: flex-end;
@@ -443,7 +443,7 @@ button:disabled {
 }
 
 .bar-col {
-  flex: 1;              /* every bar gets the same width */
+  flex: 1;              /* equal width for every bar */
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -455,7 +455,7 @@ button:disabled {
 .bar {
   width: 100%;
   max-width: 36px;
-  min-height: 2px;      /* a 0-click day still shows a thin line */
+  min-height: 2px;      /* days with zero clicks still show a thin line */
   background: var(--primary);
   border-radius: 4px 4px 0 0;
   transition: height 0.3s ease;

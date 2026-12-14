@@ -4,24 +4,18 @@ import LinkStatus from "./LinkStatus.jsx";
 import CopyButton from "./CopyButton.jsx";
 import AnalyticsPanel from "./AnalyticsPanel.jsx";
 
-// ─────────────────────────────────────────────────────────────
-// Every link YOU made, loaded from your account (not from this browser).
-// Log in on your phone → the same list shows up there.
+// The logged-in user's links, loaded from their account rather than this
+// browser, so the same list shows up on any device. Unlike RecentLinks (one
+// stats request per link from localStorage), this is a single request.
 //
-// Difference from RecentLinks:
-//   RecentLinks → list lives in localStorage, 1 stats request PER link
-//   MyLinks     → list lives in the database, 1 request for EVERYTHING
-//
-// PROPS:
-//   reloadKey → a number App increases after creating/deleting a link.
-//               When it changes, the effect below runs again → fresh list.
-//   onDelete  → function(link) from App, called when 🗑 is clicked
-// ─────────────────────────────────────────────────────────────
+// reloadKey is a counter App bumps after a create or delete; it's in the
+// effect's dependencies so a change triggers a refetch.
+// onDelete(link) is App's delete handler.
 export default function MyLinks({ reloadKey, onDelete }) {
-  const [links, setLinks] = useState(null); // null = still loading
+  const [links, setLinks] = useState(null); // null while the first load is pending
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [openId, setOpenId] = useState(null); // which link's chart is open (only one at a time)
+  const [openId, setOpenId] = useState(null); // link whose analytics are open, one at a time
 
   useEffect(() => {
     let ignore = false;
@@ -38,7 +32,9 @@ export default function MyLinks({ reloadKey, onDelete }) {
         });
 
     load();
-    window.addEventListener("focus", load); // come back to the tab → fresh click counts
+    // Refetch when the tab regains focus so click counts stay current.
+    // The cleanup removes the listener again when reloadKey changes or on unmount.
+    window.addEventListener("focus", load);
     return () => {
       ignore = true;
       window.removeEventListener("focus", load);
@@ -72,8 +68,8 @@ export default function MyLinks({ reloadKey, onDelete }) {
 
       {links?.length > 0 && (
         <ul>
-          {/* Fragment = a wrapper that adds NO HTML, so each link can render
-              TWO <li>s (the row + its chart) while still having one `key`. */}
+          {/* Fragment adds no DOM element, so each link can render two <li>s
+              (the row and its chart) under a single key. */}
           {links.map((link) => (
             <Fragment key={link.shortId}>
               <li className={link.expired ? "is-expired" : ""}>
@@ -83,7 +79,7 @@ export default function MyLinks({ reloadKey, onDelete }) {
                 <span className="original-small" title={link.originalUrl}>
                   {link.originalUrl}
                 </span>
-                {/* The link object already has clicks/expired/expiresAt, so it IS the stats */}
+                {/* The link already has clicks, expired and expiresAt, so it works as stats */}
                 <LinkStatus stats={link} />
                 <button
                   type="button"
@@ -108,7 +104,7 @@ export default function MyLinks({ reloadKey, onDelete }) {
               </li>
               {openId === link.shortId && (
                 <li className="analytics-row">
-                  {/* reloadKey in the key → the chart reloads after you make/delete links */}
+                  {/* Using reloadKey as the key remounts the panel, so it refetches after a create or delete */}
                   <AnalyticsPanel key={reloadKey} shortId={link.shortId} />
                 </li>
               )}

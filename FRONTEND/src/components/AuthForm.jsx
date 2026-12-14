@@ -1,12 +1,8 @@
 import { useState } from "react";
 
-// One form, two modes: "login" or "register".
-// Register just shows one extra box (name). Less code than two separate forms!
-//
-// Props:
-//   onSubmit(mode, { name, email, password }) → returns true if it worked
-//   onCancel()  → close the form
-//   loading     → disable the button while waiting
+// Login and register share one form; register just adds a name field.
+// onSubmit(mode, { name, email, password }) resolves to true on success,
+// onCancel closes the form, and loading disables the submit button.
 export default function AuthForm({ onSubmit, onCancel, loading }) {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
@@ -18,7 +14,7 @@ export default function AuthForm({ onSubmit, onCancel, loading }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const ok = await onSubmit(mode, { name, email, password });
-    if (ok) setPassword(""); // never keep a password in memory longer than needed
+    if (ok) setPassword(""); // don't keep the password around after a successful login
   };
 
   return (
@@ -43,8 +39,7 @@ export default function AuthForm({ onSubmit, onCancel, loading }) {
         autoComplete="email"
         required
       />
-      {/* type="password" hides the text with dots.
-          autoComplete helps the browser's password manager save/fill it. */}
+      {/* autoComplete lets password managers save and fill this correctly */}
       <input
         type="password"
         placeholder={isRegister ? "Password (at least 6 characters)" : "Password"}

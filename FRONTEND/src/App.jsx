@@ -16,29 +16,22 @@ import MyLinks from "./components/MyLinks.jsx";
 import "./App.css";
 
 const STORAGE_KEY = "recentLinks";
-const MAX_RECENT = 10; // links beyond this drop off the list (and their delete key with them)
+const MAX_RECENT = 10; // older links drop off the list, along with their delete tokens
 
-// ─────────────────────────────────────────────────────────────
-// App = the "brain". It holds the STATE and passes pieces of it
-// down to child components as PROPS.
-//
-//   App (state: user, result, error, loading, recent)
-//    ├─ AuthForm     ← gets onSubmit (login/register), shown when you click "Log in"
-//    ├─ ShortenForm  ← gets onShorten + loading
-//    ├─ ResultCard   ← gets the result
-//    └─ MyLinks (logged in) OR RecentLinks (guest) ← gets onDelete
-// ─────────────────────────────────────────────────────────────
+// Top-level component. Holds the shared state (user, result, error, loading,
+// recent links) and passes it down to AuthForm, ShortenForm, ResultCard, and
+// either MyLinks (logged in) or RecentLinks (guest).
 export default function App() {
-  const [result, setResult] = useState(null);   // last created link, or null
-  const [error, setError] = useState("");       // error message to show, or ""
-  const [loading, setLoading] = useState(false);// true while waiting for backend
+  const [result, setResult] = useState(null);   // last created link
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);// true while a request is in flight
   const [user, setUser] = useState(null);       // { id, name, email } when logged in
-  const [showAuth, setShowAuth] = useState(false); // is the login form open?
-  // Bump this number to tell MyLinks "reload your list" (after create/delete)
+  const [showAuth, setShowAuth] = useState(false);
+  // MyLinks refetches whenever this changes, so we bump it after a create or delete.
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Load saved links from the browser's localStorage ONCE, on first render.
-  // (Passing a function to useState = only run it the first time.)
+  // Passing a function to useState means localStorage is only read on the
+  // first render, not on every re-render.
   const [recent, setRecent] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -47,23 +40,21 @@ export default function App() {
     }
   });
 
-  // useEffect = "after rendering, do this side job".
-  // [recent] = only re-run when `recent` changes → save it to localStorage.
+  // Persist the recent links whenever they change.
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(recent));
   }, [recent]);
 
-  // On first load: if we saved a token last time, ask the backend "who is this?".
-  // [] = run only once, when the page opens.
+  // On page load, if there's a saved token, ask the backend who it belongs to.
   useEffect(() => {
     if (!getToken()) return;
-    let ignore = false; // same race-condition guard as in RecentLinks
+    let ignore = false; // skip the update if the effect was cleaned up first
     getMe()
       .then((data) => {
         if (!ignore) setUser(data.user);
       })
       .catch(() => {
-        clearToken(); // token expired or fake → forget it, carry on as a guest
+        clearToken(); // expired or invalid token, so just continue as a guest
       });
     return () => {
       ignore = true;
@@ -75,14 +66,14 @@ export default function App() {
     setUser(null);
   };
 
-  // Called by AuthForm. mode = "login" | "register"
+  // Called by AuthForm. mode is "login" or "register".
   const handleAuth = async (mode, { name, email, password }) => {
     setError("");
     setLoading(true);
     try {
       const data =
         mode === "register" ? await register(name, email, password) : await login(email, password);
-      saveToken(data.token); // remember the "ID card" for next requests and refreshes
+      saveToken(data.token);
       setUser(data.user);
       setShowAuth(false);
       return true;
@@ -94,40 +85,40 @@ export default function App() {
     }
   };
 
-  // Called by ShortenForm. Returns true/false so the form knows whether to clear.
+  // Called by ShortenForm. Returns true on success so the form knows to clear its inputs.
   const handleShorten = async (url, customName, expiresIn) => {
     setError("");
     setLoading(true);
     try {
-      const data = await createShortUrl(url, customName, expiresIn); // talks to the backend
+      const data = await createShortUrl(url, customName, expiresIn);
       const link = {
         shortUrl: data.shortUrl,
         originalUrl: data.originalUrl,
-        expiresAt: data.expiresAt,     // null = never
-        deleteToken: data.deleteToken, // secret: the ONLY copy is here, in this browser
+        expiresAt: data.expiresAt,     // null means it never expires
+        deleteToken: data.deleteToken, // the backend doesn't keep this, so this browser has the only copy
       };
       setResult(link);
-      // Add to the front, keep only the latest MAX_RECENT.
-      // Never change state directly (recent.push ❌); always make a NEW array.
+      // Newest first, capped at MAX_RECENT. We build a new array instead of
+      // pushing into the old one, since state must not be mutated.
       setRecent((prev) => [link, ...prev].slice(0, MAX_RECENT));
-      setReloadKey((k) => k + 1); // logged in → MyLinks reloads and shows it
+      setReloadKey((k) => k + 1); // so MyLinks picks up the new link
       return true;
     } catch (err) {
       setResult(null);
-      setError(err.message);                    // your backend's friendly message
-      if (err.status === 401) logout();         // login expired → back to guest mode
+      setError(err.message);
+      if (err.status === 401) logout();         // login expired, fall back to guest mode
       return false;
     } finally {
-      setLoading(false);                        // runs on success AND on error
+      setLoading(false);
     }
   };
 
-  // Called by RecentLinks or MyLinks when you click 🗑 on a link.
-  // We can really delete it if we have its key (guest link) OR we're logged in
-  // (the backend then checks we're the owner).
+  // Called by RecentLinks or MyLinks. A link can actually be deleted if we have
+  // its delete token or we're logged in (the backend then checks ownership).
+  // Otherwise it's only removed from the local list.
   const handleDelete = async (link) => {
     const canDelete = Boolean(link.deleteToken || user);
-    // window.confirm shows the browser's OK/Cancel box. Deleting can't be undone!
+    // Deleting can't be undone, so ask first.
     const message = canDelete
       ? `Delete ${link.shortUrl}? It will stop working for everyone.`
       : `Remove ${link.shortUrl} from this list? (It was made before deleting was possible, so the link itself keeps working.)`;
@@ -138,24 +129,23 @@ export default function App() {
       try {
         await deleteShortUrl(getShortId(link.shortUrl), link.deleteToken);
       } catch (err) {
-        // Already gone (deleted or expired)? Fine: still remove it from the list.
+        // If it's already gone (deleted or expired), still remove it from the list.
         if (!/doesn't exist/i.test(err.message)) {
           setError(err.message);
-          return; // keep it in the list so the user can try again
+          return; // leave it in the list so the user can retry
         }
       }
     }
 
-    // .filter() makes a NEW array without that link
     setRecent((prev) => prev.filter((l) => l.shortUrl !== link.shortUrl));
-    // If it's the one shown in the result card, hide the card too
+    // Hide the result card too if it's showing this link.
     setResult((prev) => (prev?.shortUrl === link.shortUrl ? null : prev));
-    setReloadKey((k) => k + 1); // refresh MyLinks too
+    setReloadKey((k) => k + 1);
   };
 
   return (
     <main className="container">
-      {/* Top bar: who's logged in, or a button to log in */}
+      {/* Logged-in user, or a login button */}
       <nav className="auth-bar">
         {user ? (
           <>
@@ -193,7 +183,6 @@ export default function App() {
 
       <ShortenForm onShorten={handleShorten} loading={loading} />
 
-      {/* "condition && <X/>" = show X only if condition is true */}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -208,7 +197,7 @@ export default function App() {
         />
       )}
 
-      {/* Logged in → links from your account. Guest → links saved in this browser. */}
+      {/* Logged in: links from the account. Guest: links saved in this browser. */}
       {user ? (
         <MyLinks reloadKey={reloadKey} onDelete={handleDelete} />
       ) : (

@@ -2,26 +2,19 @@ import { useRef } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import CopyButton from "./CopyButton.jsx";
 
-// ─────────────────────────────────────────────────────────────
-// Shows the newly created short link with Copy, a QR code,
-// and a button to download the QR code as an image.
-//
-// PROPS:
-//   shortUrl    → "http://localhost:3000/abc1234"
-//   originalUrl → "https://example.com/..."
-//   expiresAt   → ISO date string, or null if it never expires
-// ─────────────────────────────────────────────────────────────
+// Shows the link that was just created, with a copy button, a QR code and
+// a QR download. expiresAt is an ISO date string, or null if it never expires.
 export default function ResultCard({ shortUrl, originalUrl, expiresAt }) {
-  // useRef = a "box" that holds a value WITHOUT causing re-renders.
-  // Here it holds the actual <canvas> HTML element, so we can read its pixels.
+  // Ref to the QR code's <canvas> element so we can export it as a PNG.
   const qrRef = useRef(null);
 
   const handleDownloadQr = () => {
-    const canvas = qrRef.current;                  // the real <canvas> element
-    const link = document.createElement("a");      // make an invisible <a>…
-    link.href = canvas.toDataURL("image/png");     // …pointing at the image data…
-    link.download = `qr-${shortUrl.split("/").pop()}.png`; // …with a file name…
-    link.click();                                  // …and "click" it to download
+    // Trigger the download through a temporary <a> that points at the image data.
+    const canvas = qrRef.current;
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `qr-${shortUrl.split("/").pop()}.png`;
+    link.click();
   };
 
   return (
@@ -29,7 +22,7 @@ export default function ResultCard({ shortUrl, originalUrl, expiresAt }) {
       <div className="result-main">
         <p className="result-label">Your short link is ready</p>
         <div className="result-row">
-          {/* target="_blank" opens a new tab; rel="noopener" is a security habit for that */}
+          {/* noopener stops the new tab from getting access to this page via window.opener */}
           <a href={shortUrl} target="_blank" rel="noopener noreferrer" className="short-link">
             {shortUrl}
           </a>
@@ -42,8 +35,7 @@ export default function ResultCard({ shortUrl, originalUrl, expiresAt }) {
       </div>
 
       <div className="qr">
-        {/* The QR code just ENCODES the short URL as a picture.
-            Scanning it opens the link → which counts a click like any visit. */}
+        {/* Encodes the short URL, so a scan goes through the redirect and counts as a click. */}
         <QRCodeCanvas
           value={shortUrl}
           size={112}
