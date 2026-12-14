@@ -6,53 +6,41 @@ import {
   ServiceUnavailableError,
 } from "./errors.js";
 
-// ─────────────────────────────────────────────────────────────
-// 1) notFound: runs when NO route matched the request.
-//    It doesn't respond itself; it creates a 404 error and passes
-//    it on with next(err), so the errorHandler below formats it.
-// ─────────────────────────────────────────────────────────────
+// Runs when no route matched. It doesn't respond itself, it just passes a 404
+// to errorHandler so all errors are formatted in one place.
 export const notFound = (req, res, next) => {
   next(new NotFoundError("Sorry, this page doesn't exist. Please check the address and try again."));
 };
 
-// ─────────────────────────────────────────────────────────────
-// 2) turns TECHNICAL errors into one of OUR error
-//    classes, with a message a normal person can understand.
-//
-//    Libraries (Express, Mongoose, MongoDB) throw errors written
-//    for developers, e.g.:
-//      Unexpected token 'o', "{"url": oops" is not valid JSON
-//      E11000 duplicate key error collection: ...
-//    We recognise each one and replace it with a plain sentence.
-//
-//    Always returns an AppError (or subclass).
-// ─────────────────────────────────────────────────────────────
+// Maps whatever was thrown to one of our AppErrors with a user-friendly message.
+// Express, Mongoose and MongoDB errors are written for developers (e.g.
+// "E11000 duplicate key error ..."), so we recognise the common ones and
+// replace them with something readable. Always returns an AppError.
 const toHumanError = (err) => {
-  // Errors we threw ourselves (NotFoundError, etc.) are already friendly
+  // Our own errors already have a friendly message
   if (err instanceof AppError) return err;
 
-  // Our DAO wraps DB errors as: new Error("...", { cause: originalError })
-  // so look at the original error underneath, if there is one.
+  // The DAO wraps DB errors with { cause }, so check the original error if there is one
   const original = err.cause || err;
 
-  // ── Errors from Express's body parser (express.json) ──
+  // Body parser (express.json) errors
   if (err.type === "entity.parse.failed") {
     return new BadRequestError(
       "We couldn't read your request. Please send it as valid JSON, like: { \"url\": \"https://example.com\" }"
     );
   }
   if (err.type === "entity.too.large") {
-    // 413 is rare, so no dedicated class: use the base AppError with a code
+    // 413 is rare enough that it doesn't get its own class
     return new AppError("That request is too big. Please send a shorter link.", 413);
   }
 
-  // ── Errors from Mongoose / MongoDB ──
+  // Mongoose / MongoDB errors
   if (original.code === 11000) {
-    // Unique index clash: the random short id already exists (very rare)
+    // Duplicate key on short_url, e.g. a random id collision (very rare)
     return new ConflictError("That short link is already taken. Please try again.");
   }
   if (original.name === "ValidationError") {
-    // A required field was missing, etc. Mongoose lists each problem.
+    // Mongoose gives one message per invalid field
     const details = Object.values(original.errors).map((e) => e.message).join(" ");
     return new BadRequestError(`Some information is missing or wrong. ${details}`);
   }
@@ -61,31 +49,25 @@ const toHumanError = (err) => {
   }
   if (
     /Mongo(ose)?(Network|ServerSelection|NotConnected)Error/.test(original.name) ||
-    /buffering timed out/i.test(original.message) // Mongoose waited for a lost connection and gave up
+    /buffering timed out/i.test(original.message) // Mongoose gave up waiting for a lost connection
   ) {
     return new ServiceUnavailableError(
       "We're having trouble connecting to our database right now. Please try again in a minute."
     );
   }
 
-  // ── Anything else: a bug or something we didn't expect ──
-  // Never show the real message: it can leak internals (DB names, file paths).
+  // Anything else is unexpected. Don't send the real message to the client,
+  // it can leak internals like DB names or file paths.
   return new AppError("Oops! Something went wrong on our side. Please try again later.", 500);
 };
 
-// ─────────────────────────────────────────────────────────────
-// 3) errorHandler: the ONE place every error ends up.
-//
-//    Express knows this is an error handler because it has
-//    FOUR parameters (err, req, res, next). Keep all four,
-//    even if you don't use `next`.
-// ─────────────────────────────────────────────────────────────
+// Every error ends up here. Express only treats a middleware as an error handler
+// if it takes four arguments, so `next` has to stay even though it's unused.
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
   const { statusCode, message } = toHumanError(err);
 
-  // The USER sees the friendly message. YOU (in the server console)
-  // see the real technical one, so you can still debug it.
+  // The client gets the friendly message; the console gets the real one for debugging
   const technical = err.cause ? `${err.message} ← ${err.cause.message}` : err.message;
   console.error(`[${req.method} ${req.originalUrl}] ${statusCode} - ${technical}`);
 

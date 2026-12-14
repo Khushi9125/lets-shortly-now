@@ -1,31 +1,29 @@
-// ─────────────────────────────────────────────────────────────
-// All custom error classes live here.
+// Custom error classes. Each one carries an HTTP status code so errorHandler
+// knows what to send back.
 //
-//   AppError            ← base class (any status code)
-//    ├─ BadRequestError          400  user sent wrong/missing input
-//    ├─ UnauthorizedError        401  not logged in
-//    ├─ ForbiddenError           403  logged in, but not allowed
-//    ├─ NotFoundError            404  thing doesn't exist
-//    ├─ ConflictError            409  clashes with existing data
-//    └─ ServiceUnavailableError  503  a service we depend on is down
+//   AppError (any status)
+//     BadRequestError          400  missing or invalid input
+//     UnauthorizedError        401  not logged in
+//     ForbiddenError           403  logged in but not allowed
+//     NotFoundError            404
+//     ConflictError            409  clashes with existing data
+//     GoneError                410  expired link
+//     TooManyRequestsError     429  rate limited
+//     ServiceUnavailableError  503  something we depend on is down
 //
-// Usage:
-//   import { NotFoundError } from "../utils/errors.js";
-//   throw new NotFoundError("This short link doesn't exist.");
-//   throw new NotFoundError();   // uses the default message
-// ─────────────────────────────────────────────────────────────
+// Usage: throw new NotFoundError("This short link doesn't exist.");
+// or leave out the message to use the default.
 
-// Base class: an Error that also knows its HTTP status code.
 export class AppError extends Error {
   constructor(message = "Something went wrong.", statusCode = 500) {
-    super(message);                   // sets this.message
-    this.name = this.constructor.name; // e.g. "NotFoundError" (nicer in logs)
+    super(message);
+    this.name = this.constructor.name; // e.g. "NotFoundError", nicer in logs
     this.statusCode = statusCode;
-    this.isOperational = true;        // "expected" error: safe to show the user
+    this.isOperational = true;        // expected error, safe to show the user
   }
 }
 
-// Each subclass just fixes the status code and gives a default message.
+// Subclasses just set the status code and a default message
 export class BadRequestError extends AppError {
   constructor(message = "Some information in your request is missing or wrong.") {
     super(message, 400);
@@ -66,8 +64,7 @@ export class TooManyRequestsError extends AppError {
   constructor(message = "Too many requests. Please slow down.") { super(message, 429); }
 }
 
-// 410 = "Gone": it existed, but on purpose isn't available anymore
-// (different from 404, which means "never existed / can't find it").
+// 410 Gone: the link existed but has expired. 404 would mean it was never there.
 export class GoneError extends AppError {
   constructor(message = "This link has expired and no longer works.") {
     super(message, 410);

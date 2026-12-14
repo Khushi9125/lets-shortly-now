@@ -5,15 +5,14 @@ export const generateNanoId = (length) => {
   return nanoid(length);
 };
 
-// One-way "fingerprint" of a secret. Same input → same hash, but you can't
-// turn the hash back into the secret. We store the HASH, never the secret.
+// SHA-256 of a token. It's one-way, so we can store the hash and still check
+// a token later without keeping the token itself.
 export const hashToken = (token) => {
   return crypto.createHash("sha256").update(token).digest("hex");
 };
 
-// Compare a secret with a stored hash safely.
-// timingSafeEqual takes the same time whether the first or last character
-// differs, so attackers can't guess the secret by measuring response times.
+// Checks a token against a stored hash. timingSafeEqual takes the same time no
+// matter where the bytes differ, so the secret can't be guessed from response times.
 export const tokenMatchesHash = (token, storedHash) => {
   if (typeof token !== "string" || typeof storedHash !== "string") return false;
   const a = Buffer.from(hashToken(token), "hex");

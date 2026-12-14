@@ -8,43 +8,35 @@ export const deleteClicksFor = async (shortId) => {
   await Click.deleteMany({ shortId });
 };
 
-// ─────────────────────────────────────────────────────────────
-// AGGREGATION = a "pipeline": documents flow through STAGES, like a factory line.
+// Click analytics for one link, done as an aggregation pipeline so MongoDB does
+// the counting and we only get small totals back instead of every click.
 //
-//   all clicks
-//     │  $match   → keep only this link's recent clicks          (like a filter)
-//     │  $addFields → add a "day" field: "2026-12-14" in the USER's timezone
-//     │  $match   → keep only days from `firstDay` onwards
-//     │  $facet   → run 3 small pipelines on the SAME data at once:
-//     │     perDay:    $group by date  → [{ _id: "2026-12-14", count: 5 }, ...]
-//     │     devices:   $group by device → [{ _id: "mobile", count: 3 }, ...]
-//     │     referrers: $group by site   → top 5, biggest first
-//     ▼
-//   ONE result: { perDay: [...], devices: [...], referrers: [...] }
+// Stages:
+//   1. $match on shortId and a rough date cutoff (uses the compound index)
+//   2. $addFields a "day" string (YYYY-MM-DD) in the user's timezone
+//   3. $match again on that day string for the exact cutoff
+//   4. $facet to run three groupings over the same docs in one go:
+//      clicks per day, clicks per device, and the top 5 referrers
 //
-// The counting happens INSIDE MongoDB. We never download thousands of
-// clicks into Node just to count them: only the small totals come back.
-// ─────────────────────────────────────────────────────────────
+// Result: { perDay, devices, referrers }
 export const getClickAnalytics = async (shortId, since, firstDay, timezone) => {
   const [result] = await Click.aggregate([
-    // Stage 1: rough filter (uses the compound index → fast)
     { $match: { shortId, clickedAt: { $gte: since } } },
 
-    // Stage 2: turn each click's time into "YYYY-MM-DD" in the USER's timezone.
-    // (A click at 1am in India is still "yesterday" in UTC, so this matters!)
+    // Group by the user's local day, not UTC. A click at 1am in India is
+    // still the previous day in UTC.
     { $addFields: { day: { $dateToString: { format: "%Y-%m-%d", date: "$clickedAt", timezone } } } },
 
-    // Stage 3: exact filter. "YYYY-MM-DD" text sorts like dates, so >= works.
+    // YYYY-MM-DD strings sort the same as dates, so $gte works here
     { $match: { day: { $gte: firstDay } } },
 
-    // Stage 4: three groupings in one query
     {
       $facet: {
         perDay: [
           {
             $group: {
-              _id: "$day",        // one group per day
-              count: { $sum: 1 }, // +1 for every click in that group
+              _id: "$day",
+              count: { $sum: 1 },
             },
           },
           { $sort: { _id: 1 } }, // oldest day first
@@ -52,11 +44,11 @@ export const getClickAnalytics = async (shortId, since, firstDay, timezone) => {
         devices: [{ $group: { _id: "$device", count: { $sum: 1 } } }],
         referrers: [
           { $group: { _id: "$referrer", count: { $sum: 1 } } },
-          { $sort: { count: -1 } }, // biggest first
+          { $sort: { count: -1 } },
           { $limit: 5 },
         ],
       },
     },
   ]);
-  return result; // { perDay, devices, referrers }
+  return result;
 };

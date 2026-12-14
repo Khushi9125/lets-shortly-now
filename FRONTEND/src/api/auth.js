@@ -1,6 +1,6 @@
 import { request } from "./shorturl.js";
 
-// POST /api/auth/register → { success, user, token }
+// POST /api/auth/register, returns { success, user, token }
 export function register(name, email, password) {
   return request("/api/auth/register", {
     method: "POST",
@@ -9,7 +9,7 @@ export function register(name, email, password) {
   });
 }
 
-// POST /api/auth/login → { success, user, token }
+// POST /api/auth/login, returns { success, user, token }
 export function login(email, password) {
   return request("/api/auth/login", {
     method: "POST",
@@ -18,7 +18,7 @@ export function login(email, password) {
   });
 }
 
-// GET /api/auth/me → { success, user }   (uses the saved token)
+// GET /api/auth/me, returns { success, user }. Relies on the saved token.
 export function getMe() {
   return request("/api/auth/me");
 }
