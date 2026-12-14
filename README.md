@@ -4,6 +4,9 @@ A full-stack URL shortener. Paste a long link and get a short one you can share.
 
 Built with **Express + MongoDB** on the backend and **React + Vite** on the frontend.
 
+**Live demo:** https://lets-shortly-now.onrender.com
+(It's on a free plan, so the first request after a quiet period can take about 50 seconds while the server wakes up.)
+
 ## Features
 
 - **Short links**: random 7-character ids, or your own custom name (`/my-insta`)
