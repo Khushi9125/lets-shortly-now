@@ -1,0 +1,522 @@
+/* Styles for the app's pieces */
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 64px 20px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  color: var(--primary);
+}
+
+.tagline {
+  margin: 4px 0 28px;
+  color: var(--muted);
+}
+
+/* ── Form ── */
+/* The form is now a COLUMN: [link + button] row, then the custom-name row */
+.shorten-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* "localhost:3000/ [custom-name]": prefix and input look like one box */
+.custom-name {
+  flex: 1;            /* fill the row next to the expiry dropdown */
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.custom-name:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.custom-name .prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.shorten-form .custom-name input {
+  border: none;
+  padding-left: 0;
+  font-size: 0.95rem;
+}
+
+.shorten-form .custom-name input:focus {
+  outline: none;
+}
+
+.shorten-form input,
+.auth-form input {
+  flex: 1;
+  padding: 12px 14px;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.shorten-form input:focus,
+.auth-form input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+button {
+  padding: 12px 18px;
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Error ── */
+.error {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+/* ── Result ── */
+.result-card {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  display: flex;      /* link info on the left, QR code on the right */
+  gap: 20px;
+  align-items: center;
+}
+
+.result-main {
+  flex: 1;
+  min-width: 0;       /* lets long links shrink instead of pushing the QR out */
+}
+
+.result-label {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.short-link {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--primary);
+  word-break: break-all;
+}
+
+.result-row button.copied {
+  background: var(--success);
+}
+
+.original {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Recent links ── */
+.recent {
+  margin-top: 36px;
+}
+
+.recent h2 {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.recent li {
+  display: flex;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.recent li:last-child {
+  border-bottom: none;
+}
+
+.recent li a {
+  color: var(--primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recent li .original-small {
+  flex: 1;              /* takes the leftover space… */
+  min-width: 0;         /* …and is allowed to shrink so the "…" works */
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.recent-header h2 {
+  margin: 0;
+}
+
+/* A button that looks like a small text link */
+.link-button {
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: none;
+  color: var(--primary);
+}
+
+.link-button:hover:not(:disabled) {
+  background: var(--border);
+}
+
+/* ── Expiry dropdown ── */
+.shorten-form select {
+  padding: 0 12px;
+  font-size: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.shorten-form select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+}
+
+.expiry-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ── QR code ── */
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.qr canvas {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* ── Status + delete in the recent list ── */
+.recent li {
+  align-items: center;
+}
+
+.recent li .status {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recent li .status.muted {
+  color: var(--muted);
+}
+
+.recent li .status.expired {
+  color: var(--error-text);
+}
+
+.recent li .expiry {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.recent li.is-expired a {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* Small square button for 🗑 */
+.icon-button {
+  padding: 4px 8px;
+  font-size: 0.95rem;
+  background: none;
+  opacity: 0.55;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--error-bg);
+  opacity: 1;
+}
+
+/* Small screens: stack things */
+@media (max-width: 480px) {
+  .form-row {
+    flex-direction: column;
+  }
+  .shorten-form select {
+    padding: 12px;
+  }
+  .result-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ── Login / register ─────────────────────────────── */
+.auth-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.auth-form h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--text);
+}
+
+.auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.auth-switch {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.recent > .muted {
+  color: var(--muted);
+  margin: 0.5rem 0;
+}
+
+/* Copy button in the lists: soft blue on hover (delete is red) */
+.copy-icon:hover:not(:disabled) {
+  background: var(--border);
+}
+.icon-button.copied {
+  background: none;
+  color: var(--success);
+  opacity: 1;
+  font-weight: 700;
+}
+
+/* ── Click analytics ─────────────────────────────── */
+.stats-icon:hover:not(:disabled),
+.stats-icon.active {
+  background: var(--border);
+  opacity: 1;
+}
+
+.recent li.analytics-row {
+  display: block;
+  background: var(--bg);
+  padding: 14px;
+}
+
+.analytics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.range-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.range-toggle button {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  background: var(--card);
+  color: var(--primary);
+  border: 1px solid var(--border);
+}
+
+.range-toggle button.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.range-toggle button:hover:not(.active) {
+  background: var(--border);
+}
+
+.analytics-total {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.analytics-total strong {
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+/* The chart: bars sit side by side, growing UP from the bottom */
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 140px;
+  padding-bottom: 22px; /* room for the date labels */
+  border-bottom: 1px solid var(--border);
+}
+
+.bar-col {
+  flex: 1;              /* every bar gets the same width */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+}
+
+.bar {
+  width: 100%;
+  max-width: 36px;
+  min-height: 2px;      /* a 0-click day still shows a thin line */
+  background: var(--primary);
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+}
+
+.bar-col:hover .bar {
+  background: var(--primary-dark);
+}
+
+.bar-value {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.bar-label {
+  position: absolute;
+  bottom: -20px;
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.breakdowns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.breakdowns h4 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.breakdowns ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recent .breakdowns li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border: none;
+  font-size: 0.85rem;
+}
+
+.breakdowns li span {
+  font-weight: 600;
+}
+
+.analytics .muted {
+  color: var(--muted);
+  margin: 8px 0;
+}
+
+@media (max-width: 480px) {
+  .breakdowns {
+    grid-template-columns: 1fr;
+  }
+}

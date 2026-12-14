@@ -1,0 +1,32 @@
+/* Global styles: apply to the whole page.
+   THEME: white + light blue.
+   Every colour in the app comes from these variables, so to change
+   the theme you only edit this block. */
+:root {
+  --bg: #eff6ff;            /* page background: very light blue */
+  --card: #ffffff;          /* cards, input, list: white */
+  --text: #1e293b;          /* main text: dark blue-grey (softer than pure black) */
+  --muted: #5b6b82;         /* secondary text: blue-grey */
+  --border: #dbeafe;        /* thin lines: light blue */
+  --primary: #2563eb;       /* accent: blue (heading, links, button) */
+  --primary-dark: #1d4ed8;  /* button hover: deeper blue */
+  --on-primary: #ffffff;    /* text ON the dark-grey button: white */
+  --success: #15803d;       /* "Copied ✓": green */
+  --error-bg: #fef2f2;      /* error box: very light red */
+  --error-text: #b91c1c;    /* error text: red */
+
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+  color-scheme: light;      /* tells the browser to use light scrollbars/inputs too */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}

@@ -1,0 +1,17 @@
+# Dependencies (reinstalled with `npm install`)
+node_modules/
+
+# Secrets: NEVER commit these (database password, JWT secret)
+.env
+.env.*
+!.env.example
+
+# Build output and logs
+dist/
+*.log
+
+# Mac / editor junk
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
